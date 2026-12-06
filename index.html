@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мониторинг производства · Август 2023</title>
+<style>
+:root{
+  --ink:#0F1B33; --muted:#6B7A99; --bg:#F2F5FB; --card:#fff; --line:#E4EBF6;
+  --indigo:#4F46E5; --indigo2:#6366F1; --teal:#06B6D4; --amber:#F59E0B;
+  --rose:#F43F5E; --emerald:#10B981; --navy:#122444;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Segoe UI",Roboto,-apple-system,Arial,sans-serif;
+  background:var(--bg); color:var(--ink); font-size:14px;
+  -webkit-font-smoothing:antialiased;
+}
+#errbar{display:none;background:#FEE2E2;color:#991B1B;padding:10px 18px;font:12px/1.4 monospace;white-space:pre-wrap;border-bottom:2px solid #FCA5A5}
+#errbar.on{display:block}
+
+/* ---------- hero ---------- */
+.hero{
+  position:relative; overflow:hidden;
+  background:linear-gradient(135deg,#0E1730 0%,#1B2C55 45%,#2B4A7E 100%);
+  color:#fff; padding:22px 28px 18px;
+}
+.hero .sky{position:absolute;right:-10px;bottom:0;height:100%;opacity:.22;pointer-events:none}
+.hero-in{position:relative;display:flex;gap:26px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.brand{display:flex;gap:14px;align-items:center;min-width:320px}
+.logo{
+  width:46px;height:46px;border-radius:14px;flex:0 0 auto;
+  background:linear-gradient(150deg,#6366F1,#06B6D4);
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;
+  box-shadow:0 10px 24px rgba(99,102,241,.45);
+}
+.brand h1{margin:0;font-size:22px;letter-spacing:.2px;font-weight:650}
+.brand p{margin:3px 0 0;font-size:12.5px;color:#B9C6E4}
+
+.controls{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
+.glass{
+  background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.20);
+  border-radius:14px; padding:8px 14px 9px; backdrop-filter:blur(6px);
+}
+.pcap{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:#AFC0E2;margin-bottom:2px}
+.period{min-width:430px}
+.slider{position:relative;height:22px;margin:2px 2px 0}
+.track{position:absolute;left:0;right:0;top:10px;height:5px;border-radius:4px;background:rgba(255,255,255,.28)}
+.fill{position:absolute;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,#22D3EE,#818CF8)}
+.slider input[type=range]{
+  position:absolute;left:0;top:0;width:100%;height:22px;margin:0;background:none;
+  pointer-events:none;-webkit-appearance:none;appearance:none;
+}
+.slider input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;pointer-events:auto;width:16px;height:16px;border-radius:50%;
+  background:#fff;border:3px solid #6366F1;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:grab;margin-top:3px;
+}
+.slider input[type=range]::-moz-range-thumb{
+  pointer-events:auto;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #6366F1;cursor:grab;
+}
+.slider input[type=range]::-webkit-slider-runnable-track{height:22px;background:transparent}
+.dates{display:flex;justify-content:space-between;font-size:11.5px;color:#CBD7F0;margin-top:1px;font-variant-numeric:tabular-nums}
+select{
+  background:rgba(255,255,255,.95);border:1px solid rgba(255,255,255,.5);border-radius:9px;
+  padding:6px 8px;font-size:13px;color:#16233F;cursor:pointer;min-width:118px;
+}
+button.ghost{
+  background:transparent;border:1px solid rgba(255,255,255,.35);color:#E6EDFB;
+  border-radius:11px;padding:9px 14px;font-size:13px;cursor:pointer;
+  flex:0 0 auto;white-space:nowrap;
+}
+button.ghost:hover{background:rgba(255,255,255,.12)}
+
+/* ---------- layout ---------- */
+main{padding:18px 22px 30px;max-width:1720px;margin:0 auto}
+.grid{display:grid;gap:16px;margin-bottom:16px}
+.two{grid-template-columns:1.25fr 1fr}
+@media(max-width:1180px){.two{grid-template-columns:1fr}}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:18px;
+  padding:14px 16px 10px;box-shadow:0 10px 26px rgba(17,35,70,.05);
+}
+.card h2{margin:0 0 8px;font-size:13.5px;font-weight:650;color:#20304F;letter-spacing:.2px}
+.card .sub{font-size:11.5px;color:var(--muted);font-weight:400;margin-left:8px}
+
+/* chips */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;min-height:0}
+.chip{
+  display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #DCE6F5;
+  color:#2A3A5C;border-radius:999px;padding:5px 12px;font-size:12px;box-shadow:0 4px 12px rgba(17,35,70,.05)
+}
+.chip b{font-weight:650}
+.chip span.x{cursor:pointer;color:#94A3B8;font-weight:700}
+.chip span.x:hover{color:var(--rose)}
+
+/* KPIs */
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(6,1fr);margin-bottom:16px}
+@media(max-width:1500px){.kpis{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:860px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{
+  background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px 13px;
+  box-shadow:0 8px 22px rgba(17,35,70,.05);position:relative;overflow:hidden;
+}
+.kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--indigo)}
+.kpi.t-teal:before{background:var(--teal)} .kpi.t-amber:before{background:var(--amber)}
+.kpi.t-rose:before{background:var(--rose)} .kpi.t-emerald:before{background:var(--emerald)}
+.kpi .k-l{font-size:11.5px;color:var(--muted);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .k-v{font-size:22px;font-weight:680;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.kpi .k-v small{font-size:12.5px;font-weight:500;color:var(--muted);margin-left:4px;letter-spacing:0}
+.kpi .k-s{font-size:11.5px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+
+/* charts */
+.svg-chart{width:100%;height:auto;display:block}
+.svg-chart text{font-family:inherit}
+.grid-l{stroke:#EAF0F9;stroke-width:1}
+.ax{fill:#8896B3;font-size:10.5px}
+.bar{fill:url(#gbar)}
+.bar.dim{opacity:.28}
+.pline{fill:none;stroke:var(--amber);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.pdot{fill:#fff;stroke:var(--amber);stroke-width:2.2}
+.hit{cursor:crosshair}
+.legend{display:flex;gap:14px;font-size:11.5px;color:var(--muted);margin:2px 0 6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .ln{width:14px;height:3px;border-radius:2px;vertical-align:2px}
+
+/* load chart */
+.lrow{cursor:pointer}
+.lrow:hover .lname{fill:var(--indigo)}
+.lname{fill:#2A3A5C;font-size:11.5px}
+.lrow.sel .lname{fill:#4F46E5;font-weight:700}
+.lrow.sel rect.bg{fill:#F2F5FF}
+.lval{fill:#71809E;font-size:10.5px;font-variant-numeric:tabular-nums}
+.sel{outline:none}
+
+/* speed cards */
+.speed{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:1400px){.speed{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:980px){.speed{grid-template-columns:repeat(2,1fr)}}
+.sc{
+  border:1px solid #E7EDF8;border-radius:14px;padding:9px 11px 10px;background:linear-gradient(180deg,#FBFDFF,#F5F9FF);
+  cursor:pointer;transition:.15s;position:relative
+}
+.sc:hover{border-color:#C7D6F0;transform:translateY(-1px);box-shadow:0 8px 18px rgba(17,35,70,.06)}
+.sc.on{border-color:var(--indigo);box-shadow:0 0 0 2px rgba(79,70,229,.18)}
+.sc .n{font-size:11.5px;color:#5B6B8C;display:flex;justify-content:space-between;align-items:baseline}
+.sc .v{font-size:17px;font-weight:670;font-variant-numeric:tabular-nums;margin-top:2px}
+.sc .v small{font-size:10.5px;font-weight:500;color:var(--muted)}
+.sc .d{font-size:10.5px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.sc .bar{height:5px;border-radius:3px;background:#E9EFFA;margin-top:7px;overflow:hidden}
+.sc .bar i{display:block;height:100%;border-radius:3px;background:var(--indigo)}
+.up{color:var(--emerald);font-weight:600} .down{color:var(--rose);font-weight:600} .flat{color:#64748B;font-weight:600}
+
+/* matrix */
+.matrix-wrap{overflow:auto;max-height:none}
+table.mx{border-collapse:separate;border-spacing:2px;width:100%;font-size:11.5px;font-variant-numeric:tabular-nums}
+table.mx th{font-weight:600;color:#69799A;font-size:10.5px;padding:2px 3px;white-space:nowrap;text-align:center}
+table.mx th.rl{text-align:left;padding-left:6px}
+table.mx th.click{cursor:pointer}
+table.mx th.click:hover{color:var(--indigo)}
+table.mx td{border-radius:6px;padding:4px 3px;text-align:center;color:#22304C}
+table.mx td.rl{text-align:left;font-weight:600;color:#22304C;padding-left:6px;background:#fff;cursor:pointer;white-space:nowrap}
+table.mx td.rl:hover{color:var(--indigo)}
+table.mx td.tot{font-weight:680;background:#fff}
+table.mx td.an{font-weight:600}
+table.mx tr.totrow td{background:#F4F8FF}
+
+/* hours table */
+.hours-wrap{border-radius:12px;border:1px solid #EDF2FA;overflow:hidden}
+table.hr{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+table.hr th{
+  position:sticky;top:0;background:#F7FAFF;color:#5B6B8C;font-weight:600;font-size:11px;
+  text-align:right;padding:9px 12px;border-bottom:1px solid #E4EBF6;white-space:nowrap;z-index:2
+}
+table.hr th:first-child{text-align:left}
+table.hr td{padding:7px 12px;border-bottom:1px solid #F1F5FC;text-align:right}
+table.hr td:first-child{text-align:left;font-weight:600}
+table.hr tbody tr:hover td{background:#F8FBFF}
+table.hr tbody tr.on td{background:#EEF3FF}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:600}
+.pill.up{background:#E7F8F1;color:#0F9D67} .pill.down{background:#FDECEF;color:#D9304F}
+.pill.flat{background:#EEF2FB;color:#4A5673}
+.mini{display:inline-block;height:5px;border-radius:3px;background:var(--indigo);vertical-align:middle;margin-right:6px;opacity:.75}
+
+footer{color:#8896B3;font-size:11.5px;padding:6px 24px 26px;text-align:center;line-height:1.6}
+.tip{
+  position:fixed;pointer-events:none;opacity:0;transition:opacity .1s;z-index:99;
+  background:rgba(16,27,48,.95);color:#fff;border-radius:10px;padding:8px 11px;font-size:12px;
+  box-shadow:0 12px 28px rgba(10,20,40,.3);line-height:1.5;max-width:260px
+}
+.tip.on{opacity:1}
+.tip b{font-weight:650}
+@media print{
+  .hero{padding:14px} .controls{display:none} .chips{display:none}
+  .card{break-inside:avoid} body{background:#fff}
+}
+</style>
+</head>
+<body>
+<div id="errbar"></div>
+
+<header class="hero">
+  <svg class="sky" viewBox="0 0 420 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+    <g fill="#9DB4E8">
+      <rect x="0" y="70" width="26" height="90"/><rect x="30" y="46" width="18" height="114"/>
+      <rect x="52" y="86" width="30" height="74"/><rect x="86" y="30" width="22" height="130"/>
+      <rect x="112" y="62" width="16" height="98"/><rect x="132" y="18" width="26" height="142"/>
+      <rect x="162" y="74" width="20" height="86"/><rect x="186" y="40" width="30" height="120"/>
+      <rect x="220" y="88" width="18" height="72"/><rect x="242" y="24" width="24" height="136"/>
+      <rect x="270" y="66" width="20" height="94"/><rect x="294" y="36" width="28" height="124"/>
+      <rect x="326" y="80" width="18" height="80"/><rect x="348" y="52" width="24" height="108"/>
+      <rect x="376" y="92" width="30" height="68"/>
+    </g>
+  </svg>
+  <div class="hero-in">
+    <div class="brand">
+      <div class="logo">М</div>
+      <div>
+        <h1>Мониторинг производства</h1>
+        <p>Август 2023 · 8 линий · почасовой выпуск из SCADA (dbo.DataValues)</p>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="glass period">
+        <div class="pcap">Период</div>
+        <div class="slider">
+          <div class="track"><div class="fill" id="fill"></div></div>
+          <input type="range" id="s0" min="0" max="24" step="1" value="0">
+          <input type="range" id="s1" min="0" max="24" step="1" value="24">
+        </div>
+        <div class="dates"><span id="l0">01.08.2023</span><span id="l1">25.08.2023</span></div>
+      </div>
+      <div class="glass">
+        <div class="pcap">Сечение, мм²</div>
+        <select id="sec"></select>
+      </div>
+      <button class="ghost" id="reset">Сбросить</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="chips" class="chips"></div>
+  <section id="kpis" class="kpis"></section>
+
+  <section class="grid two">
+    <div class="card">
+      <h2>Выпуск по часам <span class="sub">столбцы — метры, линия — тонны</span></h2>
+      <div class="legend"><span><i style="background:#4F46E5"></i>Выработка, м</span><span><span class="ln" style="background:#F59E0B"></span>Выработка, т</span></div>
+      <div id="chOut"></div>
+    </div>
+    <div class="card">
+      <h2>Загрузка по линиям <span class="sub">доля отработанного времени, день / ночь</span></h2>
+      <div class="legend"><span><i style="background:#06B6D4"></i>День 07–19</span><span><i style="background:#4F46E5"></i>Ночь 19–07</span></div>
+      <div id="chLoad"></div>
+    </div>
+  </section>
+
+  <section class="grid two">
+    <div class="card">
+      <h2>Аномалии по часам <span class="sub">столбцы — количество, линия — потери выпуска, м</span></h2>
+      <div class="legend"><span><i style="background:#F43F5E"></i>Аномалии, шт</span><span><span class="ln" style="background:#F59E0B"></span>Потери, м</span></div>
+      <div id="chAn"></div>
+    </div>
+    <div class="card">
+      <h2>Скорость по линиям <span class="sub">факт против норматива, м/с</span></h2>
+      <div id="speed" class="speed"></div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:16px">
+    <h2>Матрица загрузки: линия × час <span class="sub">средняя доля отработанного часа; справа — аномалии и потери</span></h2>
+    <div id="matrix" class="matrix-wrap"></div>
+  </section>
+
+  <section class="card">
+    <h2>По часам: скорость, норматив, аномалии <span class="sub">сводка по выбранным линиям и периоду</span></h2>
+    <div id="hours" class="hours-wrap"></div>
+  </section>
+</main>
+
+<footer>
+  Источник: dbo.DataValues (SCADA) + dbo.Passports · снимок 01–25.08.2023 ·
+  тоннаж: OutT + OutM × 0,00896 × сечение / 1000 (медь, кг на мм²·м) ·
+  аномалия = «выпуск при останове» или «нет выпуска при работе»
+</footer>
+
+<div id="tip" class="tip"></div>
+
+<script src="data.js"></script>
+<script>
+(function(){
+"use strict";
+var D = window.__PM_DATA__;
+var HOURS = D.hours, DAYS = D.days, DAYSL = D.daysLbl, LINES = D.lines, SECS = D.sections, REASONS = D.reasons;
+var NDAY = DAYS.length;
+
+window.onerror = function(m, s, l, c){
+  var b = document.getElementById('errbar');
+  b.className = 'on'; b.textContent += m + ' @' + l + ':' + c + '\n';
+};
+
+var S = { d0:0, d1:NDAY-1, sec:0, line:null, hour:null };
+
+var nf0 = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0});
+var nf1 = new Intl.NumberFormat('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1});
+var nf2 = new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+function f0(v){ return (v==null||isNaN(v))?'—':nf0.format(v); }
+function f1(v){ return (v==null||isNaN(v))?'—':nf1.format(v); }
+function f2(v){ return (v==null||isNaN(v))?'—':nf2.format(v); }
+function niceMax(v){
+  if(!(v>0)) return 1;
+  var p = Math.pow(10, Math.floor(Math.log10(v))), f = v/p, n;
+  if(f<=1) n=1; else if(f<=1.5) n=1.5; else if(f<=2) n=2; else if(f<=3) n=3;
+  else if(f<=4) n=4; else if(f<=5) n=5; else if(f<=8) n=8; else n=10;
+  return n*p;
+}
+function axFmt(v){
+  if(v>=1e6) return f1(v/1e6)+' млн';
+  if(v>=1e3) return f0(Math.round(v/1e3))+' тыс.';
+  if(v>=1) return f0(v);
+  return f1(v);
+}
+
+/* ---------------- aggregation ---------------- */
+function agg(lineIdx, hourVal){
+  var n=0, wf=0, om=0, ot=0, tons=0, an=0, sfs=0, sfn=0, sss=0, ssn=0, loss=0;
+  var rows = D.rows;
+  for(var i=0;i<rows.length;i++){
+    var r = rows[i];
+    if(r[0]<S.d0 || r[0]>S.d1) continue;
+    if(lineIdx!=null && r[2]!==lineIdx) continue;
+    if(hourVal!=null && r[1]!==hourVal) continue;
+    n++; wf+=r[3]; om+=r[8]; ot+=r[9]; an+=r[10];
+    sfs+=r[4]; sfn+=r[5]; sss+=r[6]; ssn+=r[7];
+    var sec = S.sec || SECS[r[2]];
+    tons += r[9] + r[8]*0.00896*sec/1000;
+    if(r[10]===1){
+      var spd = r[7] ? r[6]/r[7] : 0;
+      loss += Math.max(0, spd*60*r[3] - r[8]);
+    }
+  }
+  var fact = sfn ? (sfs/sfn)/60 : null;
+  var norm = ssn ? (sss/ssn)/60 : null;
+  var dev = (fact!=null && norm!=null) ? fact-norm : null;
+  var load = n ? wf/n : null;
+  return {n:n, wf:wf, idle:n-wf, om:om, ot:ot, tons:tons, an:an,
+          fact:fact, norm:norm, dev:dev, load:load, loss:loss};
+}
+function omv(v){
+  if(v>=1e6) return {v:f2(v/1e6), u:'млн м'};
+  if(v>=1e3) return {v:f1(v/1e3), u:'тыс. м'};
+  return {v:f0(v), u:'м'};
+}
+function statusOf(a){
+  if(a.fact==null || a.norm==null) return {t:'нет данных', c:'flat'};
+  if(a.fact > a.norm + 0.001) return {t:'Выше нормы', c:'up'};
+  if(a.fact < a.norm - 0.001) return {t:'Ниже нормы', c:'down'};
+  return {t:'В норме', c:'flat'};
+}
+
+/* ---------------- tooltip ---------------- */
+var tipEl = document.getElementById('tip');
+function showTip(ev, html){
+  tipEl.innerHTML = html; tipEl.classList.add('on');
+  var w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  var x = ev.clientX + 14, y = ev.clientY - h - 10;
+  if(x + w > window.innerWidth - 8) x = ev.clientX - w - 14;
+  if(y < 8) y = ev.clientY + 16;
+  tipEl.style.left = x+'px'; tipEl.style.top = y+'px';
+}
+function hideTip(){ tipEl.classList.remove('on'); }
+
+/* ---------------- KPIs ---------------- */
+function renderKPIs(){
+  var a = agg(S.line, S.hour);
+  var st = statusOf(a);
+  var cards = [
+    {l:'Время работы', v:f0(a.wf), u:'ч', s:'из '+f0(a.n)+' часов периода', t:''},
+    {l:'Простой', v:f0(a.idle), u:'ч', s:'доля '+(a.n?f1(a.idle/a.n*100):'—')+'%', t:'t-amber'},
+    {l:'Выпуск', v:omv(a.om).v, u:omv(a.om).u, s:f0(a.om)+' м за период', t:''},
+    {l:'Выпуск', v:f1(a.tons), u:'т', s:'OutT '+f1(a.ot)+' т · '+(S.sec? f1(S.sec)+' мм²':'по линиям'), t:'t-teal'},
+    {l:'Загрузка', v:f1(a.load!=null?a.load*100:null), u:'%', s:'средняя доля часа', t:'t-emerald'},
+    {l:'Скорость факт', v:f2(a.fact), u:'м/с', s:'норматив '+f2(a.norm), t:''},
+    {l:'Отклонение', v:(a.dev==null?'—':(a.dev>0?'+':'')+f2(a.dev)), u:'м/с', s:st.t, t:a.dev>0?'t-emerald':'t-rose'},
+    {l:'Норматив', v:f2(a.norm), u:'м/с', s:'плановая скорость', t:''},
+    {l:'Статус скорости', v:st.t, u:'', s:'факт против норматива', t:st.c==='up'?'t-emerald':(st.c==='down'?'t-rose':'')},
+    {l:'Аномалии', v:f0(a.an), u:'ч', s:'доля '+(a.n?f1(a.an/a.n*100):'—')+'%', t:'t-rose'},
+    {l:'Потери выпуска', v:f0(a.loss), u:'м', s:'в аномальные часы', t:'t-amber'},
+    {l:'Выработка на час', v:(a.wf>0?f0(a.om/a.wf):'—'), u:'м/ч', s:'на час работы линии', t:''}
+  ];
+  document.getElementById('kpis').innerHTML = cards.map(function(c){
+    return '<div class="kpi '+c.t+'"><div class="k-l">'+c.l+'</div><div class="k-v">'+c.v+
+      (c.u?'<small>'+c.u+'</small>':'')+'</div><div class="k-s">'+c.s+'</div></div>';
+  }).join('');
+}
+
+/* ---------------- combo chart ---------------- */
+function drawCombo(host, cats, bars, line, cfg){
+  var W=760, H=264, m={l:58,r:64,t:16,b:36};
+  var pw=W-m.l-m.r, ph=H-m.t-m.b;
+  var maxB = niceMax(Math.max.apply(null, bars.concat([1]))*1.08) || 1;
+  var maxL = niceMax(Math.max.apply(null, line.concat([1]))*1.08) || 1;
+  var cw = pw/cats.length, bw = Math.min(26, cw*0.56);
+  var s = '<svg class="svg-chart" viewBox="0 0 '+W+' '+H+'">';
+  s += '<defs><linearGradient id="gbar" x1="0" y1="0" x2="0" y2="1">'+
+       '<stop offset="0%" stop-color="'+cfg.c1a+'"/><stop offset="100%" stop-color="'+cfg.c1b+'"/></linearGradient></defs>';
+  for(var i=0;i<=4;i++){
+    var y = m.t + ph*(1 - i/4);
+    s += '<line class="grid-l" x1="'+m.l+'" y1="'+y+'" x2="'+(W-m.r)+'" y2="'+y+'"/>';
+    s += '<text class="ax" x="'+(m.l-8)+'" y="'+(y+4)+'" text-anchor="end">'+axFmt(maxB*i/4)+'</text>';
+    s += '<text class="ax" x="'+(W-m.r+8)+'" y="'+(y+4)+'" text-anchor="start">'+axFmt(maxL*i/4)+'</text>';
+  }
+  for(var j=0;j<cats.length;j++){
+    var h = ph*(bars[j]||0)/maxB, x = m.l + cw*j + (cw-bw)/2, yb = m.t + ph - h;
+    s += '<rect class="bar'+(cfg.dimAt===j?' dim':'')+'" x="'+x.toFixed(1)+'" y="'+yb.toFixed(1)+
+         '" width="'+bw.toFixed(1)+'" height="'+Math.max(h,0.8).toFixed(1)+'" rx="3"/>';
+  }
+  var pts = cats.map(function(c,i){
+    return [m.l + cw*i + cw/2, m.t + ph - ph*((line[i]||0)/maxL)];
+  });
+  s += '<path class="pline" d="'+pts.map(function(p,i){ return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1); }).join(' ')+'"/>';
+  pts.forEach(function(p){ s += '<circle class="pdot" cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3.1"/>'; });
+  cats.forEach(function(c,i){
+    if(i%2===0) s += '<text class="ax" x="'+(m.l+cw*i+cw/2).toFixed(1)+'" y="'+(H-m.b+18)+'" text-anchor="middle">'+c+'</text>';
+  });
+  s += '<text class="ax" x="'+(m.l-8)+'" y="'+(m.t-4)+'" text-anchor="end">'+cfg.ylab+'</text>';
+  s += '<text class="ax" x="'+(W-m.r+8)+'" y="'+(m.t-4)+'" text-anchor="start">'+cfg.ylab2+'</text>';
+  cats.forEach(function(c,i){
+    s += '<rect class="hit" data-i="'+i+'" x="'+(m.l+cw*i).toFixed(1)+'" y="'+m.t+'" width="'+cw.toFixed(1)+'" height="'+ph+'" fill="transparent"/>';
+  });
+  s += '</svg>';
+  host.innerHTML = s;
+  Array.prototype.forEach.call(host.querySelectorAll('.hit'), function(el){
+    el.addEventListener('mousemove', function(ev){
+      var i = +el.dataset.i;
+      showTip(ev, '<b>'+cats[i]+'</b><br>'+cfg.tip(i));
+    });
+    el.addEventListener('mouseleave', hideTip);
+    el.setAttribute('data-h', cfg.hours ? cfg.hours[i] : '');
+    el.addEventListener('click', function(){
+      var hv = el.getAttribute('data-h');
+      setHour(hv==='' ? null : +hv);
+    });
+  });
+}
+
+/* ---------------- load by line ---------------- */
+function drawLoad(host){
+  var rows = LINES.map(function(name, i){
+    var day = aggShift(i, 'День'), night = aggShift(i, 'Ночь');
+    return {i:i, name:name, day:day, night:night, tot:agg(i)};
+  });
+  rows.sort(function(a,b){ return (b.tot.load||0)-(a.tot.load||0); });
+  var W=760, rowH=30, top=25, left=104, right=58;
+  var H = top + rows.length*rowH + 12;
+  var pw = W-left-right;
+  var s = '<svg class="svg-chart" viewBox="0 0 '+W+' '+H+'">';
+  for(var g=0; g<=4; g++){
+    var x = left + pw*g/4;
+    s += '<line class="grid-l" x1="'+x+'" y1="'+top+'" x2="'+x+'" y2="'+(top+rows.length*rowH)+'"/>';
+    s += '<text class="ax" x="'+x+'" y="'+(top-8)+'" text-anchor="middle">'+(g*25)+'%</text>';
+  }
+  rows.forEach(function(r, k){
+    var y = top + k*rowH + 5, bh = 9;
+    var d = r.day!=null ? r.day*100 : 0, n = r.night!=null ? r.night*100 : 0;
+    var on = (S.line===r.i) ? ' on' : '';
+    s += '<g class="lrow'+(on?' sel':'')+'" data-i="'+r.i+'">';
+    s += '<rect class="bg" x="0" y="'+(y-5)+'" width="'+W+'" height="'+(rowH-2)+'" rx="6" fill="transparent"/>';
+    s += '<text class="lname" x="6" y="'+(y+bh-1)+'">'+r.name+'</text>';
+    s += '<rect x="'+left+'" y="'+y+'" width="'+(pw*Math.min(d,100)/100).toFixed(1)+'" height="'+bh+'" rx="3" fill="#06B6D4"/>';
+    s += '<rect x="'+left+'" y="'+(y+bh+2)+'" width="'+(pw*Math.min(n,100)/100).toFixed(1)+'" height="'+bh+'" rx="3" fill="#4F46E5"/>';
+    s += '<text class="lval" x="'+(W-right+8)+'" y="'+(y+11)+'">'+f0(Math.round((r.tot.load||0)*100))+'%</text>';
+    s += '</g>';
+  });
+  s += '</svg>';
+  host.innerHTML = s;
+  Array.prototype.forEach.call(host.querySelectorAll('.lrow'), function(el){
+    el.addEventListener('click', function(){ setLine(+el.dataset.i); });
+    el.addEventListener('mousemove', function(ev){
+      var i = +el.dataset.i, a = agg(i);
+      showTip(ev, '<b>'+LINES[i]+'</b><br>Загрузка: '+f1(a.load*100)+'%<br>Выпуск: '+f0(a.om)+' м<br>Скорость: '+f2(a.fact)+' / '+f2(a.norm)+' м/с<br>Аномалии: '+f0(a.an)+' ч');
+    });
+    el.addEventListener('mouseleave', hideTip);
+  });
+}
+function aggShift(lineIdx, shift){
+  var n=0, wf=0, rows=D.rows;
+  for(var i=0;i<rows.length;i++){
+    var r=rows[i];
+    if(r[0]<S.d0 || r[0]>S.d1) continue;
+    if(r[2]!==lineIdx) continue;
+    var h = HOURS_MAP[r[1]];
+    if(!h || h.sh!==shift) continue;
+    n++; wf+=r[3];
+  }
+  return n? wf/n : null;
+}
+
+/* ---------------- speed cards ---------------- */
+function renderSpeed(){
+  var el = document.getElementById('speed');
+  el.innerHTML = LINES.map(function(name, i){
+    var a = agg(i);
+    if(a.fact==null && a.norm==null) return '<div class="sc" data-i="'+i+'"><div class="n"><span>'+name+'</span></div><div class="v">—</div><div class="d">нет данных по скорости</div><div class="bar"><i style="width:0%"></i></div></div>';
+    var st = statusOf(a);
+    var ratio = (a.fact!=null && a.norm) ? a.fact/a.norm : 0;
+    var w = Math.max(3, Math.min(100, ratio*70));
+    var dev = a.dev==null ? '—' : (a.dev>0?'+':'')+f2(a.dev);
+    var col = a.dev>0 ? '#10B981' : (a.dev<0 ? '#F43F5E' : '#94A3B8');
+    return '<div class="sc'+(S.line===i?' on':'')+'" data-i="'+i+'">'+
+      '<div class="n"><span>'+name+'</span><span style="font-size:10px;color:#8A98B5">норма '+f2(a.norm)+'</span></div>'+
+      '<div class="v">'+f2(a.fact)+'<small> м/с</small></div>'+
+      '<div class="d">отклонение <span style="color:'+col+';font-weight:650">'+dev+'</span> · '+st.t.toLowerCase()+'</div>'+
+      '<div class="bar"><i style="width:'+w.toFixed(0)+'%;background:'+col+'"></i></div></div>';
+  }).join('');
+  Array.prototype.forEach.call(el.querySelectorAll('.sc'), function(c){
+    c.addEventListener('click', function(){ setLine(+c.dataset.i); });
+  });
+}
+
+/* ---------------- matrix ---------------- */
+function drawMatrix(){
+  var order = HOURS; // shift order
+  var head = '<tr><th class="rl">Линия</th>' + order.map(function(h){
+      return '<th class="click" data-h="'+h.v+'">'+h.l+'</th>';
+    }).join('') + '<th>Аном.</th><th>Потери, м</th><th>Загрузка</th></tr>';
+  var body = '';
+  LINES.forEach(function(name, i){
+    if(S.line!=null && S.line!==i) return;
+    var cells = '', an=0, loss=0, n=0, wf=0;
+    order.forEach(function(h){
+      var a = agg(i, h.v);
+      n += a.n; wf += a.wf; an += a.an; loss += a.loss;
+      var v = a.n ? a.load : null;
+      if(v==null){ cells += '<td style="background:#FAFCFF;color:#C3CDE0">·</td>'; return; }
+      var bg = heat(v), fg = v>0.62 ? '#fff' : '#22304C';
+      cells += '<td style="background:'+bg+';color:'+fg+'" title="'+name+' · '+h.l+'">'+f2(v)+'</td>';
+    });
+    var tot = n? wf/n : null;
+    body += '<tr><td class="rl" data-i="'+i+'">'+name+'</td>'+cells+
+      '<td class="an">'+f0(an)+'</td><td>'+f0(loss)+'</td>'+
+      '<td class="tot">'+f2(tot)+'</td></tr>';
+  });
+  var A = agg(S.line, null);
+  body += '<tr class="totrow"><td class="rl" style="cursor:default">Всего</td>' +
+    order.map(function(h){
+      var a = agg(S.line, h.v);
+      var v = a.n? a.load : null;
+      if(v==null) return '<td>·</td>';
+      return '<td>'+f2(v)+'</td>';
+    }).join('') + '<td>'+f0(A.an)+'</td><td>'+f0(A.loss)+'</td><td>'+f2(A.load)+'</td></tr>';
+
+  var host = document.getElementById('matrix');
+  host.innerHTML = '<table class="mx"><thead>'+head+'</thead><tbody>'+body+'</tbody></table>';
+  Array.prototype.forEach.call(host.querySelectorAll('th.click'), function(th){
+    th.addEventListener('click', function(){ setHour(+th.dataset.h); });
+  });
+  Array.prototype.forEach.call(host.querySelectorAll('td.rl[data-i]'), function(td){
+    td.addEventListener('click', function(){ setLine(+td.dataset.i); });
+  });
+}
+function heat(v){
+  // 0 -> #EFF4FD, 1 -> #4F46E5
+  var t = Math.max(0, Math.min(1, v));
+  var c1=[239,244,253], c2=[79,70,229];
+  var c = c1.map(function(a,i){ return Math.round(a + (c2[i]-a)*t); });
+  return 'rgb('+c.join(',')+')';
+}
+
+/* ---------------- hours table ---------------- */
+function renderHours(){
+  var rows = HOURS.map(function(h){
+    var a = agg(S.line, h.v), st = statusOf(a);
+    var bar = a.load!=null ? Math.round(a.load*100) : 0;
+    return '<tr class="'+(S.hour===h.v?'on':'')+'"><td>'+h.l+'<span style="color:#9AA8C4;font-weight:400"> · '+h.sh+'</span></td>'+
+      '<td>'+f2(a.fact)+'</td><td>'+f2(a.norm)+'</td>'+
+      '<td>'+(a.dev==null?'—':(a.dev>0?'+':'')+f2(a.dev))+'</td>'+
+      '<td><span class="pill '+st.c+'">'+st.t+'</span></td>'+
+      '<td>'+f0(a.an)+'</td><td>'+f0(a.loss)+'</td>'+
+      '<td><span class="mini" style="width:'+Math.max(4,bar*0.7)+'px"></span>'+bar+'%</td></tr>';
+  }).join('');
+  document.getElementById('hours').innerHTML =
+    '<table class="hr"><thead><tr><th>Час</th><th>Скорость, м/с</th><th>Норматив</th><th>Отклонение</th>'+
+    '<th>Статус</th><th>Аномалии</th><th>Потери, м</th><th>Загрузка</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+
+/* ---------------- chips + state ---------------- */
+function renderChips(){
+  var out = [];
+  out.push('<span class="chip">Период: <b>'+DAYSL[S.d0]+' — '+DAYSL[S.d1]+'</b></span>');
+  out.push('<span class="chip">Сечение: <b>'+(S.sec? f1(S.sec)+' мм²':'по линиям')+'</b></span>');
+  if(S.line!=null) out.push('<span class="chip">Линия: <b>'+LINES[S.line]+'</b><span class="x" data-k="line">✕</span></span>');
+  if(S.hour!=null) out.push('<span class="chip">Час: <b>'+HOURS_MAP[S.hour].l+'</b><span class="x" data-k="hour">✕</span></span>');
+  var host = document.getElementById('chips');
+  host.innerHTML = out.join('');
+  Array.prototype.forEach.call(host.querySelectorAll('.x'), function(x){
+    x.addEventListener('click', function(){ if(x.dataset.k==='line') setLine(null); else setHour(null); });
+  });
+}
+
+function renderAll(){
+  renderChips(); renderKPIs();
+  drawCombo(document.getElementById('chOut'), HOURS.map(function(h){return h.l;}),
+    HOURS.map(function(h){ return agg(S.line, h.v).om; }),
+    HOURS.map(function(h){ return agg(S.line, h.v).tons; }),
+    { c1a:'#6366F1', c1b:'#4338CA', ylab:'м', ylab2:'т',
+      dimAt: S.hour!=null ? HOURS_MAP[S.hour].idx : -1, hours: HOURS.map(function(x){return x.v;}),
+      tip: function(i){ var a=agg(S.line,HOURS[i].v); return 'Выпуск: <b>'+f0(a.om)+' м</b> · '+f1(a.tons)+' т<br>Загрузка: '+f1(a.load*100)+'% · аномалий: '+f0(a.an); } });
+  drawLoad(document.getElementById('chLoad'));
+  drawCombo(document.getElementById('chAn'), HOURS.map(function(h){return h.l;}),
+    HOURS.map(function(h){ return agg(S.line, h.v).an; }),
+    HOURS.map(function(h){ return agg(S.line, h.v).loss; }),
+    { c1a:'#FB7185', c1b:'#E11D48', ylab:'шт', ylab2:'м',
+      dimAt: S.hour!=null ? HOURS_MAP[S.hour].idx : -1, hours: HOURS.map(function(x){return x.v;}),
+      tip: function(i){ var a=agg(S.line,HOURS[i].v); return 'Аномалий: <b>'+f0(a.an)+'</b><br>Потери: '+f0(a.loss)+' м'; } });
+  renderSpeed(); drawMatrix(); renderHours(); updateHash();
+}
+
+function setLine(i){
+  S.line = (i==null || S.line===i) ? null : i;
+  renderAll();
+}
+function setHour(h){
+  S.hour = (h==null || S.hour===h) ? null : h;
+  renderAll();
+}
+
+/* ---------------- controls ---------------- */
+var s0 = document.getElementById('s0'), s1 = document.getElementById('s1');
+function syncRange(){
+  var a = +s0.value, b = +s1.value;
+  if(a>b){ var t=a; a=b; b=t; s0.value=a; s1.value=b; }
+  S.d0 = a; S.d1 = b;
+  document.getElementById('l0').textContent = DAYSL[a]+'.2023';
+  document.getElementById('l1').textContent = DAYSL[b]+'.2023';
+  var n = NDAY-1, L = a/n*100, R = b/n*100;
+  var fill = document.getElementById('fill');
+  fill.style.left = L+'%'; fill.style.right = (100-R)+'%';
+  renderAll();
+}
+s0.addEventListener('input', syncRange);
+s1.addEventListener('input', syncRange);
+
+var sel = document.getElementById('sec');
+var opts = ['<option value="0">по линиям</option>'];
+[1,1.5,2.5,4,6,10,16,25,35,50].forEach(function(v){
+  opts.push('<option value="'+v+'">'+f1(v)+' мм²</option>');
+});
+sel.innerHTML = opts.join('');
+sel.value = '0';
+sel.addEventListener('change', function(){ S.sec = +sel.value; renderAll(); });
+
+document.getElementById('reset').addEventListener('click', function(){
+  S.line=null; S.hour=null; S.sec=0; sel.value='0';
+  s0.value=0; s1.value=NDAY-1; syncRange();
+});
+
+/* init */
+var HOURS_MAP = {};
+HOURS.forEach(function(h, idx){ h.idx = idx, HOURS_MAP[h.v] = h; });
+
+function updateHash(){
+  var p = [];
+  if(S.d0!==0 || S.d1!==NDAY-1){ p.push('d0='+S.d0); p.push('d1='+S.d1); }
+  if(S.sec) p.push('s='+S.sec);
+  if(S.line!=null) p.push('l='+S.line);
+  if(S.hour!=null) p.push('h='+S.hour);
+  try{
+    var base = location.href.split('#')[0];
+    history.replaceState(null, '', p.length ? base+'#'+p.join('&') : base);
+  }catch(e){}
+}
+function readHash(){
+  var q = (location.hash||'').replace(/^#/,'');
+  if(!q) return;
+  q.split('&').forEach(function(kv){
+    var p = kv.split('='), k = p[0], v = p[1];
+    if(k==='d0'){ s0.value = Math.max(0, Math.min(NDAY-1, +v||0)); }
+    if(k==='d1'){ s1.value = Math.max(0, Math.min(NDAY-1, +v||NDAY-1)); }
+    if(k==='s'){ S.sec = +v || 0; sel.value = String(S.sec); }
+    if(k==='l'){ S.line = (v===''||v==null) ? null : +v; }
+    if(k==='h'){ S.hour = (v===''||v==null) ? null : +v; }
+  });
+}
+readHash();
+syncRange();
+})();
+</script>
+</body>
+</html>
