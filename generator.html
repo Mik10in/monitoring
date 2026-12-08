@@ -72,6 +72,17 @@ pre#out{display:none}
     <pre class="log" id="log"></pre>
   </div>
 
+  <div class="card" id="result" style="display:none">
+    <div class="row" style="margin-top:0">
+      <span class="badge">Готово</span>
+      <button id="open">Открыть дашборд</button>
+      <button id="dl" class="alt">Скачать дашборд</button>
+      <button id="dljs" class="alt">Скачать data.js</button>
+      <span class="note" id="dlinfo"></span>
+    </div>
+    <div id="totals"></div>
+  </div>
+
   <div class="card">
     <div class="sethead">
       <b>Настройки расчёта</b>
@@ -94,17 +105,6 @@ pre#out{display:none}
       Сечение задаёт «по линиям» в шапке дашборда: тоннаж = OutT + метры × 0,00896 × сечение / 1000.
       Переключатель «Сечение» в самом дашборде по-прежнему позволяет менять его при просмотре.
     </div>
-  </div>
-
-  <div class="card" id="result" style="display:none">
-    <div class="row" style="margin-top:0">
-      <span class="badge">Готово</span>
-      <button id="open">Открыть дашборд</button>
-      <button id="dl" class="alt">Скачать дашборд</button>
-      <button id="dljs" class="alt">Скачать data.js</button>
-      <span class="note" id="dlinfo"></span>
-    </div>
-    <div id="totals"></div>
   </div>
 
   <div class="card">
@@ -479,7 +479,7 @@ function showResult(res, quiet){
   }
   var tb = ['<table><thead><tr><th>Линия</th><th>Часов работы</th><th>Выпуск, м</th><th>Выпуск, т</th><th>Аномалий</th></tr></thead><tbody>'];
   s.perLine.forEach(function(p){
-    tb.push('<tr><td>'+p.line+'</td><td>'+p.hours.toFixed(1)+'</td><td>'+p.om.toLocaleString('ru-RU')+
+    tb.push('<tr><td>'+p.line+'</td><td>'+p.hours.toFixed(1)+'</td><td>'+p.outM.toLocaleString('ru-RU')+
             '</td><td>'+p.tons.toFixed(1)+'</td><td>'+p.anomalies+'</td></tr>');
   });
   tb.push('<tr class="tot"><td>Итого</td><td>'+s.perLine.reduce(function(a,b){return a+b.hours;},0).toFixed(1)+
@@ -488,6 +488,7 @@ function showResult(res, quiet){
   tb.push('</tbody></table>');
   document.getElementById('totals').innerHTML = tb.join('');
   document.getElementById('result').style.display = '';
+  if (!quiet) { setTimeout(function(){ try { document.getElementById('result').scrollIntoView({behavior:'smooth', block:'center'}); } catch(e){} }, 60); }
   document.getElementById('dlinfo').textContent = 'Имя файла: ' + fileName() +
      ' · сечение ' + fnum(settings.section) + ' мм²';
 }
